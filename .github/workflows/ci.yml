@@ -1,0 +1,46 @@
+name: Docker CI Pipeline TP3
+
+on:
+  push:
+    branches: [ main ]  # Vérifie bien que ta branche s'appelle main
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Récupérer le code depuis GitHub
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      # 2. Configurer Python pour lancer les tests
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      # 3. Installer les dépendances (Flask et Pytest)
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # 4. Exécuter les tests avec Pytest (Étape 3 du TP)
+      - name: Run tests with pytest
+        run: |
+          python -m pytest tests/
+
+      # 5. Se connecter à Docker Hub (Seulement si les tests passent)
+      - name: Login to Docker Hub
+        if: success()
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      # 6. Construire et pousser l'image (Étape 3.4 du TP)
+      - name: Build and Push Docker image
+        if: success()
+        run: |
+          docker build -t ${{ secrets.DOCKER_USERNAME }}/tp3-app:latest .
+          docker push ${{ secrets.DOCKER_USERNAME }}/tp3-app:latest
